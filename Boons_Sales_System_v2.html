@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Boons — Sales System</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#04070d;--surface:#080e1c;--card:#0c1424;--card2:#101a30;
+  --border:#152040;--border-hi:#1e3060;
+  --boons:#4a8eff;--boons-lt:#6da5ff;--boons-glow:rgba(74,142,255,.18);
+  --accent:#00e09a;--accent-glow:rgba(0,224,154,.15);
+  --hot:#ff6550;--hot-glow:rgba(255,101,80,.12);
+  --warn:#f5c542;
+  --text:#d8e0ef;--muted:#5f7394;--white:#f4f7fc;
+  --font:'Sora',sans-serif;--mono:'Space Mono',monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+html{scroll-behavior:smooth;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--border) var(--bg)}
+body{font-family:var(--font);background:var(--bg);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+/* ═══ SCROLL PROGRESS ═══ */
+.scroll-bar{position:fixed;top:0;left:0;height:3px;z-index:9999;background:linear-gradient(90deg,var(--boons),var(--accent),var(--hot));border-radius:0 2px 2px 0;transition:width .08s linear}
+
+/* ═══ NAV ═══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:.85rem 1.5rem;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);background:rgba(4,7,13,.72);border-bottom:1px solid rgba(21,32,64,.5);transition:transform .35s var(--ease)}
+nav.hide{transform:translateY(-100%)}
+.logo{font-weight:800;font-size:1.35rem;letter-spacing:-.03em;color:var(--white)}
+.logo span{background:linear-gradient(135deg,var(--boons),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-links{display:flex;gap:.25rem}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.68rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:.4rem .65rem;border-radius:6px;transition:all .25s}
+.nav-links a:hover,.nav-links a.active{color:var(--boons);background:var(--boons-glow)}
+@media(max-width:860px){.nav-links{display:none}}
+
+/* ═══ FULL-PAGE BG CANVAS ═══ */
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ═══ SECTION ═══ */
+section{position:relative;z-index:1;padding:7rem 1.5rem;overflow:hidden}
+@media(max-width:600px){section{padding:4.5rem 1rem}}
+.inner{max-width:1120px;margin:0 auto;position:relative;z-index:2}
+.sec-label{font-family:var(--mono);font-size:.64rem;color:var(--boons);letter-spacing:.22em;text-transform:uppercase;margin-bottom:.65rem;display:flex;align-items:center;gap:.65rem;opacity:.85}
+.sec-label::before{content:'';width:26px;height:1px;background:var(--boons)}
+.sec-title{font-size:clamp(1.85rem,4.5vw,3.1rem);font-weight:800;letter-spacing:-.04em;line-height:1.08;margin-bottom:.65rem;color:var(--white)}
+.sec-sub{font-size:clamp(.9rem,1.5vw,1.05rem);color:var(--muted);max-width:580px;line-height:1.7;font-weight:300;margin-bottom:3.2rem}
+
+/* ═══ FLOATING BG BLOBS ═══ */
+.blob{position:absolute;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0;opacity:0;transition:opacity 1.4s,transform 1.4s var(--ease)}
+section.in-view .blob{opacity:1;transform:translate(0,0)!important}
+
+/* ═══ HERO ═══ */
+.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 1.5rem;position:relative}
+.hero-content{position:relative;z-index:2}
+.badge{display:inline-flex;align-items:center;gap:.5rem;padding:.38rem 1rem;border-radius:100px;background:var(--boons-glow);border:1px solid rgba(74,142,255,.3);color:var(--boons-lt);font-size:.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2rem}
+.badge .pulse{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:bp 2s infinite}
+@keyframes bp{0%,100%{box-shadow:0 0 0 0 var(--accent-glow)}50%{box-shadow:0 0 0 8px transparent}}
+.hero h1{font-size:clamp(2.5rem,7.5vw,5.6rem);font-weight:800;letter-spacing:-.05em;line-height:1;margin-bottom:1.1rem;color:var(--white)}
+.hero h1 .grad{background:linear-gradient(135deg,var(--boons),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:clamp(.92rem,1.8vw,1.15rem);color:var(--muted);max-width:540px;margin:0 auto 2.5rem;line-height:1.75;font-weight:300}
+.hero-stats{display:flex;gap:2.2rem;justify-content:center;flex-wrap:wrap}
+.hero-stats .st{text-align:center}
+.hero-stats .sn{font-size:clamp(1.6rem,4vw,2.6rem);font-weight:800;color:var(--white);font-family:var(--mono)}
+.hero-stats .sl{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:.15rem}
+.scroll-cue{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.4rem;color:var(--muted);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase}
+.scroll-cue .ln{width:1px;height:32px;background:linear-gradient(180deg,var(--boons),transparent);animation:sp 2s infinite}
+@keyframes sp{0%{opacity:.3;transform:scaleY(.5)}50%{opacity:1;transform:scaleY(1)}100%{opacity:.3;transform:scaleY(.5)}}
+
+/* ═══ CARDS ═══ */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.7rem;position:relative;overflow:hidden;transition:transform .5s var(--ease),box-shadow .5s,border-color .4s}
+.card::after{content:'';position:absolute;inset:0;border-radius:16px;opacity:0;transition:opacity .4s;background:radial-gradient(500px circle at var(--mx) var(--my),rgba(74,142,255,.06),transparent 40%);pointer-events:none}
+.card:hover::after{opacity:1}
+.card:hover{border-color:var(--border-hi)}
+.shine{position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(74,142,255,.35),transparent);opacity:0;transition:opacity .4s}
+.card:hover .shine{opacity:1}
+
+/* ═══ ROLES ═══ */
+.roles-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+@media(max-width:860px){.roles-grid{grid-template-columns:1fr}}
+.role-card .rb{display:inline-flex;align-items:center;gap:.4rem;padding:.28rem .75rem;border-radius:8px;font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:1rem}
+.rb.sa{background:rgba(74,142,255,.12);color:var(--boons)}.rb.sm{background:rgba(0,224,154,.1);color:var(--accent)}.rb.sr{background:rgba(255,101,80,.1);color:var(--hot)}
+.role-card h3{font-size:1.15rem;font-weight:700;margin-bottom:.45rem;color:var(--white)}
+.role-card .rd{font-size:.86rem;color:var(--muted);line-height:1.6;margin-bottom:1rem}
+.vis{display:flex;align-items:flex-start;gap:.55rem;padding:.65rem .85rem;background:rgba(255,255,255,.02);border-radius:9px;border:1px solid var(--border);font-size:.8rem;color:var(--muted);line-height:1.5}
+.vis .ey{flex-shrink:0;margin-top:1px}
+.priv{margin-top:1.8rem;padding:1rem 1.3rem;display:flex;align-items:center;gap:.9rem;border-radius:12px;background:linear-gradient(135deg,rgba(74,142,255,.06),rgba(0,224,154,.04));border:1px solid var(--border);font-size:.84rem;color:var(--muted);line-height:1.6}
+
+/* ═══ ONBOARDING ═══ */
+.ob-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+@media(max-width:860px){.ob-grid{grid-template-columns:1fr}}
+.ob .ob-h{display:flex;align-items:center;gap:.55rem;margin-bottom:1.1rem}
+.ob .ob-h .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.ob .ob-h h3{font-size:1rem;font-weight:700;color:var(--white)}
+.ob .st{display:flex;gap:.6rem;padding:.45rem 0;font-size:.82rem;color:var(--muted);line-height:1.55}
+.ob .st .ar{color:var(--boons);font-weight:700;flex-shrink:0}
+.ob .st em{font-style:normal;font-weight:600}
+.ref-bar{margin-top:1.8rem;padding:1rem 1.3rem;border-radius:12px;background:linear-gradient(135deg,rgba(245,197,66,.06),rgba(255,101,80,.04));border:1px solid var(--border);font-size:.84rem;color:var(--muted);line-height:1.6;display:flex;gap:.9rem;align-items:center}
+
+/* ═══ PIPELINE ═══ */
+.pipeline{max-width:680px;position:relative;padding-left:38px}
+.pipeline::before{content:'';position:absolute;left:18px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--boons),var(--accent),var(--hot),var(--warn))}
+.ps{position:relative;padding:0 0 2.2rem 1.8rem}
+.ps:last-child{padding-bottom:0}
+.pd{position:absolute;left:-38px;top:1px;width:38px;height:38px;border-radius:50%;background:var(--card);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--boons);z-index:2;transition:all .4s var(--ease)}
+.ps:hover .pd{border-color:var(--boons);box-shadow:0 0 18px var(--boons-glow);transform:scale(1.12)}
+.ps h4{font-size:.97rem;font-weight:700;color:var(--white);margin-bottom:.25rem}
+.ps p{font-size:.84rem;color:var(--muted);line-height:1.6}
+@media(max-width:600px){.pipeline{padding-left:30px}.pd{left:-30px;width:30px;height:30px;font-size:.6rem}}
+
+/* ═══ DASHBOARDS ═══ */
+.dg{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+@media(max-width:860px){.dg{grid-template-columns:1fr}}
+.dc{padding:0;overflow:hidden}
+.dt{padding:1.2rem 1.4rem;display:flex;align-items:center;gap:.55rem;border-bottom:1px solid var(--border)}
+.dt .dd{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.dt h3{font-size:.92rem;font-weight:600;color:var(--white)}
+.dt .wh{margin-left:auto;font-size:.6rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:.22rem .55rem;border-radius:5px}
+.db{padding:1.2rem 1.4rem}
+.db p{font-size:.82rem;color:var(--muted);line-height:1.6;margin-bottom:.9rem}
+.mb{height:48px;display:flex;align-items:flex-end;gap:3px}
+.mb .b{flex:1;border-radius:3px 3px 0 0;transition:height .8s var(--ease)}
+
+/* ═══ NOTIF TABLE ═══ */
+.nt{width:100%;border-collapse:collapse}
+.nt th{text-align:left;padding:.7rem .9rem;font-size:.62rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--boons);background:var(--surface);border-bottom:1px solid var(--border)}
+.nt td{padding:.8rem .9rem;border-bottom:1px solid var(--border);font-size:.82rem;color:var(--muted);vertical-align:middle}
+.nt tr{transition:background .2s}
+.nt tr:hover{background:rgba(74,142,255,.03)}
+.tg{display:inline-block;padding:.18rem .5rem;border-radius:5px;font-size:.64rem;font-weight:700;letter-spacing:.04em;margin-right:.25rem}
+.tg.a{background:rgba(74,142,255,.12);color:var(--boons)}.tg.m{background:rgba(0,224,154,.1);color:var(--accent)}.tg.r{background:rgba(255,101,80,.1);color:var(--hot)}
+@media(max-width:600px){.nt th,.nt td{padding:.55rem .45rem;font-size:.74rem}.nt th{font-size:.58rem}}
+
+/* ═══ ADMIN CHECKS ═══ */
+.cks{display:flex;flex-direction:column;gap:.85rem;max-width:700px}
+.ck{display:flex;gap:1rem;padding:1.2rem 1.3rem;background:var(--card);border:1px solid var(--border);border-radius:13px;transition:border-color .3s,transform .35s var(--ease)}
+.ck:hover{border-color:var(--boons);transform:translateX(5px)}
+.ck .cn{font-family:var(--mono);font-size:.66rem;font-weight:700;color:var(--boons);background:var(--boons-glow);min-width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ck h4{font-size:.92rem;font-weight:700;color:var(--white);margin-bottom:.2rem}
+.ck p{font-size:.82rem;color:var(--muted);line-height:1.55}
+
+/* ═══ SCALE ═══ */
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+@media(max-width:860px){.sg{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.sg{grid-template-columns:1fr}}
+.si{text-align:center;padding:1.8rem 1.1rem;background:var(--card);border:1px solid var(--border);border-radius:13px;transition:all .4s var(--ease)}
+.si:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 14px 44px -10px var(--accent-glow)}
+.si .ic{font-size:1.7rem;margin-bottom:.6rem;display:block}
+.si h4{font-size:.92rem;font-weight:700;color:var(--white);margin-bottom:.3rem}
+.si p{font-size:.78rem;color:var(--muted);line-height:1.5}
+
+/* ═══ FOOTER ═══ */
+footer{text-align:center;padding:3.5rem 1.5rem 2.5rem;border-top:1px solid var(--border);position:relative;z-index:2}
+footer .fl{font-weight:800;font-size:1.1rem;margin-bottom:.35rem}
+footer .fl span{background:linear-gradient(135deg,var(--boons),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+footer p{font-size:.74rem;color:var(--muted)}
+
+/* ═══ REVEAL ═══ */
+[data-r]{opacity:0;transform:translateY(30px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+[data-r].v{opacity:1;transform:translateY(0)}
+[data-r][data-d="1"]{transition-delay:.07s}[data-r][data-d="2"]{transition-delay:.14s}[data-r][data-d="3"]{transition-delay:.21s}[data-r][data-d="4"]{transition-delay:.28s}
+
+.sec-div{height:1px;background:linear-gradient(90deg,transparent,var(--border-hi),transparent);position:relative;z-index:1}
+</style>
+</head>
+<body>
+
+<div class="scroll-bar" id="sbar"></div>
+<canvas id="bgCanvas"></canvas>
+
+<nav id="nav">
+  <div class="logo"><span>boons</span>.io</div>
+  <div class="nav-links" id="nls">
+    <a href="#roles" data-s="roles">Roles</a>
+    <a href="#onboarding" data-s="onboarding">Onboarding</a>
+    <a href="#pipeline" data-s="pipeline">Pipeline</a>
+    <a href="#dashboards" data-s="dashboards">Dashboards</a>
+    <a href="#notifications" data-s="notifications">Alerts</a>
+    <a href="#admin" data-s="admin">Admin</a>
+    <a href="#scaling" data-s="scaling">Scale</a>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero" id="hero">
+  <div class="hero-content">
+    <div class="badge"><span class="pulse"></span>Confidential • April 2026</div>
+    <h1>Your <span class="grad">Sales System</span>,<br>Explained.</h1>
+    <p>Three roles. Automated onboarding. Referral-tracked leads. Real-time dashboards. Everything your team needs — nothing they don't.</p>
+    <div class="hero-stats">
+      <div class="st"><div class="sn" data-c="3">0</div><div class="sl">Roles</div></div>
+      <div class="st"><div class="sn" data-c="4">0</div><div class="sl">Workflows</div></div>
+      <div class="st"><div class="sn" data-c="5">0</div><div class="sl">Pipeline Steps</div></div>
+      <div class="st"><div class="sn" data-c="3">0</div><div class="sl">Dashboards</div></div>
+    </div>
+  </div>
+  <div class="scroll-cue"><div class="ln"></div>Scroll</div>
+</section>
+<div class="sec-div"></div>
+
+<!-- ═══ ROLES ═══ -->
+<section id="roles">
+  <div class="blob" style="width:480px;height:480px;background:var(--boons);top:-140px;right:-110px;transform:translate(50px,-30px)"></div>
+  <div class="inner">
+    <div data-r class="sec-label">01 — Roles</div>
+    <h2 data-r class="sec-title">Three Roles, Zero Confusion</h2>
+    <p data-r class="sec-sub">Every person has a clearly defined role. They only see what they need — nothing more, nothing less.</p>
+    <div class="roles-grid">
+      <div class="card role-card" data-r data-d="1"><div class="shine"></div>
+        <div class="rb sa">👑 Super Admin</div>
+        <h3>Full Command</h3>
+        <p class="rd">Oversees the entire sales operation. Approves new partners, manages teams, monitors all performance.</p>
+        <div class="vis"><span class="ey">👁</span> Sees everything — all managers, reps, leads, and dashboards.</div>
+      </div>
+      <div class="card role-card" data-r data-d="2"><div class="shine"></div>
+        <div class="rb sm">📊 Sales Manager</div>
+        <h3>Team Captain</h3>
+        <p class="rd">Manages a team of Sales Reps. Creates referral codes. Tracks team performance and lead conversion.</p>
+        <div class="vis"><span class="ey">👁</span> Only their own team's data. Cannot see other managers' teams.</div>
+      </div>
+      <div class="card role-card" data-r data-d="3"><div class="shine"></div>
+        <div class="rb sr">🎯 Sales Rep</div>
+        <h3>Closer</h3>
+        <p class="rd">Brings in restaurant merchants via unique referral code. Follows up with leads and converts them.</p>
+        <div class="vis"><span class="ey">👁</span> Only their own leads and personal performance data.</div>
+      </div>
+    </div>
+    <div data-r class="priv"><span style="font-size:1.15rem;flex-shrink:0">🔒</span><span><strong style="color:var(--white)">Data Privacy by Design</strong> — A rep can't see another rep's leads. A manager can't see another manager's team. Only Super Admins have full visibility.</span></div>
+  </div>
+</section>
+<div class="sec-div"></div>
+
+<!-- ═══ ONBOARDING ═══ -->
+<section id="onboarding" style="background:var(--surface)">
+  <div class="blob" style="width:420px;height:420px;background:var(--accent);bottom:-90px;left:-90px;transform:translate(-35px,35px)"></div>
+  <div class="inner">
+    <div data-r class="sec-label">02 — Onboarding</div>
+    <h2 data-r class="sec-title">How People Join</h2>
+    <p data-r class="sec-sub">From application to fully active — every step is automated once the admin hits "Approved".</p>
+    <div class="ob-grid">
+      <div class="card ob" data-r data-d="1"><div class="shine"></div>
+        <div class="ob-h"><div class="dot" style="background:var(--accent)"></div><h3>Sales Managers</h3></div>
+        <div class="st"><span class="ar">→</span>Fill out Manager form on boons.io</div>
+        <div class="st"><span class="ar">→</span>Admin reviews & sets to <em style="color:var(--accent)">Approved</em></div>
+        <div class="st"><span class="ar">→</span>Branded welcome email auto-sent</div>
+        <div class="st"><span class="ar">→</span>Account created with manager access</div>
+        <div class="st"><span class="ar">→</span>Team Performance dashboard activates</div>
+        <div class="st"><span class="ar">→</span>Admin assigns referral code</div>
+      </div>
+      <div class="card ob" data-r data-d="2"><div class="shine"></div>
+        <div class="ob-h"><div class="dot" style="background:var(--hot)"></div><h3>Sales Reps</h3></div>
+        <div class="st"><span class="ar">→</span>Fill out Rep form + manager's referral code</div>
+        <div class="st"><span class="ar">→</span>Admin approves</div>
+        <div class="st"><span class="ar">→</span>Account created with rep access</div>
+        <div class="st"><span class="ar">→</span>Welcome email with personal referral code</div>
+        <div class="st"><span class="ar">→</span>Auto-linked to manager's team</div>
+        <div class="st"><span class="ar">→</span>Personal dashboard activates</div>
+      </div>
+      <div class="card ob" data-r data-d="3"><div class="shine"></div>
+        <div class="ob-h"><div class="dot" style="background:var(--warn)"></div><h3>Restaurant Merchants</h3></div>
+        <div class="st"><span class="ar">→</span>Sign up through Merchant form</div>
+        <div class="st"><span class="ar">→</span>Form has a Referral Code field</div>
+        <div class="st"><span class="ar">→</span><em style="color:var(--accent)">With code</em> → assigned to matching Rep</div>
+        <div class="st"><span class="ar">→</span>Rep + Manager both notified</div>
+        <div class="st"><span class="ar">→</span><em style="color:var(--hot)">No code</em> → Super Admin queue</div>
+      </div>
+    </div>
+    <div data-r class="ref-bar"><span style="font-size:1.15rem;flex-shrink:0">🔗</span><span><strong style="color:var(--white)">Referral Codes</strong> — Every Manager & Rep gets a unique code. Managers share theirs with reps. Reps share theirs with merchants. This tracks who brought in who.</span></div>
+  </div>
+</section>
+<div class="sec-div"></div>
+
+<!-- ═══ PIPELINE ═══ -->
+<section id="pipeline">
+  <div class="blob" style="width:380px;height:380px;background:var(--hot);top:50px;right:-70px;transform:translate(40px,0)"></div>
+  <div class="inner">
+    <div data-r class="sec-label">03 — Pipeline</div>
+    <h2 data-r class="sec-title">How a Lead Flows Through</h2>
+    <p data-r class="sec-sub">From merchant signup to closed deal — five steps, fully tracked, fully automated routing.</p>
+    <div class="pipeline">
+      <div class="ps" data-r data-d="1"><div class="pd">01</div><h4>Merchant Signs Up</h4><p>Restaurant fills out the form on boons.io with business details and a Rep's referral code.</p></div>
+      <div class="ps" data-r data-d="2"><div class="pd">02</div><h4>Code Match & Assignment</h4><p>System matches referral code → assigns merchant to the correct Sales Rep automatically.</p></div>
+      <div class="ps" data-r data-d="3"><div class="pd">03</div><h4>Instant Notifications</h4><p>The Sales Rep and their Manager are both notified automatically via email.</p></div>
+      <div class="ps" data-r data-d="4"><div class="pd">04</div><h4>Follow Up & Convert</h4><p>Rep follows up, updates status as lead progresses. All dashboards update in real time.</p></div>
+      <div class="ps" data-r><div class="pd">05</div><h4>Monitor & Optimize</h4><p>Manager monitors team progress. Super Admin monitors everything from Command Center.</p></div>
+    </div>
+  </div>
+</section>
+<div class="sec-div"></div>
+
+<!-- ═══ DASHBOARDS ═══ -->
+<section id="dashboards" style="background:var(--surface)">
+  <div class="blob" style="width:460px;height:460px;background:var(--boons);bottom:-110px;left:-90px;transform:translate(-40px,40px)"></div>
+  <div class="inner">
+    <div data-r class="sec-label">04 — Dashboards</div>
+    <h2 data-r class="sec-title">Real-Time, Role-Based Views</h2>
+    <p data-r class="sec-sub">Dashboards auto-filter to show only data relevant to the logged-in user. No per-person setup.</p>
+    <div class="dg">
+      <div class="card dc" data-r data-d="1">
+        <div class="dt"><div class="dd" style="background:var(--boons)"></div><h3>Command Center</h3><span class="wh" style="background:rgba(74,142,255,.12);color:var(--boons)">Super Admin</span></div>
+        <div class="db"><p>Total managers, reps, merchants. Leads & revenue by manager. Drill into any team.</p><div class="mb" data-ch="b"></div></div>
+      </div>
+      <div class="card dc" data-r data-d="2">
+        <div class="dt"><div class="dd" style="background:var(--accent)"></div><h3>Team Performance</h3><span class="wh" style="background:rgba(0,224,154,.1);color:var(--accent)">Manager</span></div>
+        <div class="db"><p>Leads by rep, revenue by rep, deals by rep, overall team deal value.</p><div class="mb" data-ch="a"></div></div>
+      </div>
+      <div class="card dc" data-r data-d="3">
+        <div class="dt"><div class="dd" style="background:var(--hot)"></div><h3>My Performance</h3><span class="wh" style="background:rgba(255,101,80,.1);color:var(--hot)">Sales Rep</span></div>
+        <div class="db"><p>Contacts, conversions, leads contacted, lifecycle: subscriber → lead → qualified → opportunity → customer.</p><div class="mb" data-ch="h"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="sec-div"></div>
+
+<!-- ═══ NOTIFICATIONS ═══ -->
+<section id="notifications">
+  <div class="inner">
+    <div data-r class="sec-label">05 — Notifications</div>
+    <h2 data-r class="sec-title">Automatic Alerts</h2>
+    <p data-r class="sec-sub">Right notification, right person, right time. No manual checking needed.</p>
+    <div data-r class="card" style="padding:0;overflow:hidden">
+      <table class="nt">
+        <thead><tr><th>Event</th><th>Notified</th><th>What Happens</th></tr></thead>
+        <tbody>
+          <tr><td><strong style="color:var(--white)">Manager applies</strong></td><td><span class="tg a">Super Admin</span></td><td>Review notification</td></tr>
+          <tr><td><strong style="color:var(--white)">Manager approved</strong></td><td><span class="tg m">New Manager</span></td><td>Welcome email + login + dashboard</td></tr>
+          <tr><td><strong style="color:var(--white)">Rep approved</strong></td><td><span class="tg r">New Rep</span><span class="tg m">Manager</span></td><td>Welcome email + referral code + guide</td></tr>
+          <tr><td><strong style="color:var(--white)">Merchant (with code)</strong></td><td><span class="tg r">Rep</span><span class="tg m">Manager</span></td><td>New lead notification</td></tr>
+          <tr><td><strong style="color:var(--white)">Merchant (no code)</strong></td><td><span class="tg a">Super Admin</span></td><td>Manual assignment alert</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<div class="sec-div"></div>
+
+<!-- ═══ ADMIN ═══ -->
+<section id="admin" style="background:var(--surface)">
+  <div class="blob" style="width:360px;height:360px;background:var(--warn);top:-70px;left:-50px;opacity:.06;transform:translate(-25px,-25px)"></div>
+  <div class="inner">
+    <div data-r class="sec-label">06 — Admin Tasks</div>
+    <h2 data-r class="sec-title">The Only Manual Steps</h2>
+    <p data-r class="sec-sub">Almost everything is automated. These four tasks are all the admin ever needs to do.</p>
+    <div class="cks">
+      <div class="ck" data-r data-d="1"><div class="cn">01</div><div><h4>Approve New Partners</h4><p>Change Onboarding Status from Pending Review → Approved. System handles the rest.</p></div></div>
+      <div class="ck" data-r data-d="2"><div class="cn">02</div><div><h4>Assign Users to Teams</h4><p>HubSpot Settings → Users → place in correct team. ~30 seconds.</p></div></div>
+      <div class="ck" data-r data-d="3"><div class="cn">03</div><div><h4>Create Manager Referral Codes</h4><p>Open contact record → set Referral Code Rep property → share code.</p></div></div>
+      <div class="ck" data-r data-d="4"><div class="cn">04</div><div><h4>Handle Unmatched Merchants</h4><p>No valid code = your queue. Assign to a rep or handle directly.</p></div></div>
+    </div>
+  </div>
+</section>
+<div class="sec-div"></div>
+
+<!-- ═══ SCALING ═══ -->
+<section id="scaling">
+  <div class="blob" style="width:400px;height:400px;background:var(--accent);bottom:-110px;right:-70px;transform:translate(35px,35px)"></div>
+  <div class="inner">
+    <div data-r class="sec-label">07 — Scaling</div>
+    <h2 data-r class="sec-title">Built to Grow With You</h2>
+    <p data-r class="sec-sub">Add new reps, managers, teams — the system adapts automatically. Zero reconfiguration.</p>
+    <div class="sg">
+      <div class="si" data-r data-d="1"><span class="ic">⚡</span><h4>New Rep</h4><p>Form → approved → account + email + tracking. Zero config.</p></div>
+      <div class="si" data-r data-d="2"><span class="ic">🏗️</span><h4>New Manager</h4><p>Same flow. Dashboard ready, team building starts immediately.</p></div>
+      <div class="si" data-r data-d="3"><span class="ic">🔗</span><h4>Referral Match</h4><p>New codes work instantly. Leads route correctly, no setup.</p></div>
+      <div class="si" data-r data-d="4"><span class="ic">📊</span><h4>Dynamic Dashboards</h4><p>New logins auto-filter to their data. No per-user setup.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="fl"><span>boons</span>.io</div>
+  <p>Sales System Guide • April 2026 • Confidential</p>
+  <p style="margin-top:.25rem">Questions? Reach out to your implementation team.</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════
+   SECTION-AWARE ANIMATED BACKGROUND
+   Particle network + color-shifting glow that
+   changes per section as user scrolls
+   ═══════════════════════════════════════════ */
+const C=document.getElementById('bgCanvas'),X=C.getContext('2d');
+let W,H;
+function resize(){W=C.width=innerWidth;H=C.height=innerHeight}
+resize();addEventListener('resize',resize);
+
+const N=Math.min(85,Math.floor(W/15));
+const pts=[];
+class P{
+  constructor(){this.x=Math.random()*W;this.y=Math.random()*document.body.scrollHeight;this.vx=(Math.random()-.5)*.22;this.vy=(Math.random()-.5)*.22;this.r=Math.random()*1.2+.4;this.a=Math.random()*.28+.06}
+  update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>W)this.vx*=-1;const top=scrollY-300,bot=scrollY+H+300;if(this.y<top||this.y>bot){this.y=scrollY+Math.random()*H;this.x=Math.random()*W}}
+}
+for(let i=0;i<N;i++)pts.push(new P);
+
+// Section color map
+const SC=[
+  {id:'hero',r:74,g:142,b:255},
+  {id:'roles',r:74,g:142,b:255},
+  {id:'onboarding',r:0,g:224,b:154},
+  {id:'pipeline',r:255,g:101,b:80},
+  {id:'dashboards',r:74,g:142,b:255},
+  {id:'notifications',r:245,g:197,b:66},
+  {id:'admin',r:245,g:197,b:66},
+  {id:'scaling',r:0,g:224,b:154}
+];
+let cc={r:74,g:142,b:255},tc={r:74,g:142,b:255};
+function lerp(a,b,t){return a+(b-a)*t}
+function getActive(){
+  const m=scrollY+H/2;
+  for(let i=SC.length-1;i>=0;i--){const e=document.getElementById(SC[i].id);if(e&&e.offsetTop<=m)return SC[i]}
+  return SC[0];
+}
+
+function draw(){
+  X.clearRect(0,0,W,H);
+  const a=getActive();
+  tc={r:a.r,g:a.g,b:a.b};
+  cc.r=lerp(cc.r,tc.r,.025);cc.g=lerp(cc.g,tc.g,.025);cc.b=lerp(cc.b,tc.b,.025);
+  const cr=~~cc.r,cg=~~cc.g,cb=~~cc.b;
+
+  // Radial glow
+  const g=X.createRadialGradient(W/2,H/2,0,W/2,H/2,W*.55);
+  g.addColorStop(0,`rgba(${cr},${cg},${cb},.045)`);
+  g.addColorStop(1,'transparent');
+  X.fillStyle=g;X.fillRect(0,0,W,H);
+
+  // Second accent glow offset
+  const g2=X.createRadialGradient(W*.8,H*.3,0,W*.8,H*.3,W*.4);
+  g2.addColorStop(0,`rgba(${cr},${cg},${cb},.02)`);
+  g2.addColorStop(1,'transparent');
+  X.fillStyle=g2;X.fillRect(0,0,W,H);
+
+  const oY=scrollY;
+  // Particles
+  pts.forEach(p=>{
+    p.update();
+    const sy=p.y-oY;
+    if(sy<-20||sy>H+20)return;
+    X.beginPath();X.arc(p.x,sy,p.r,0,Math.PI*2);
+    X.fillStyle=`rgba(${cr},${cg},${cb},${p.a})`;X.fill();
+  });
+  // Lines
+  for(let i=0;i<pts.length;i++){
+    const pi=pts[i],si=pi.y-oY;
+    if(si<-20||si>H+20)continue;
+    for(let j=i+1;j<pts.length;j++){
+      const pj=pts[j],sj=pj.y-oY;
+      if(sj<-20||sj>H+20)continue;
+      const dx=pi.x-pj.x,dy=si-sj,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<120){
+        X.beginPath();X.moveTo(pi.x,si);X.lineTo(pj.x,sj);
+        X.strokeStyle=`rgba(${cr},${cg},${cb},${.055*(1-d/120)})`;
+        X.lineWidth=.5;X.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* ═══ SCROLL BAR ═══ */
+const sbar=document.getElementById('sbar');
+/* ═══ NAV AUTOHIDE ═══ */
+const nav=document.getElementById('nav');
+let ly=0;
+addEventListener('scroll',()=>{
+  const y=scrollY,h=document.documentElement;
+  sbar.style.width=(y/(h.scrollHeight-h.clientHeight))*100+'%';
+  nav.classList.toggle('hide',y>ly&&y>80);
+  ly=y;
+},{passive:true});
+
+/* ═══ REVEAL ═══ */
+const ro=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('v');ro.unobserve(e.target)}})},{threshold:.08,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('[data-r]').forEach(el=>ro.observe(el));
+
+/* ═══ SECTION BLOBS ═══ */
+const so=new IntersectionObserver(es=>{es.forEach(e=>{e.target.classList.toggle('in-view',e.isIntersecting)})},{threshold:.12});
+document.querySelectorAll('section').forEach(s=>so.observe(s));
+
+/* ═══ CARD MOUSE GLOW ═══ */
+document.querySelectorAll('.card').forEach(c=>{
+  c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')});
+});
+
+/* ═══ NAV ACTIVE ═══ */
+const nls=document.querySelectorAll('#nls a');
+const secs=document.querySelectorAll('section[id]');
+const no=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)nls.forEach(a=>a.classList.toggle('active',a.dataset.s===e.target.id))})},{threshold:.2});
+secs.forEach(s=>no.observe(s));
+nls.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth'})}));
+
+/* ═══ HERO COUNTERS ═══ */
+document.querySelectorAll('[data-c]').forEach(el=>{
+  const end=+el.dataset.c;let cur=0;
+  const go=()=>{if(cur<end){cur++;el.textContent=cur;setTimeout(go,140)}};
+  setTimeout(go,500);
+});
+
+/* ═══ MINI CHARTS ═══ */
+const cmap={b:'var(--boons)',a:'var(--accent)',h:'var(--hot)'};
+const co=new IntersectionObserver(es=>{es.forEach(e=>{
+  if(!e.isIntersecting)return;
+  const el=e.target,k=el.dataset.ch,hs=[35,55,70,45,80,60,90,50,75,65,85,40];
+  hs.forEach((h,i)=>{const b=document.createElement('div');b.className='b';b.style.height='0%';b.style.background=cmap[k]||cmap.b;b.style.opacity='.6';el.appendChild(b);setTimeout(()=>{b.style.height=h+'%'},180+i*55)});
+  co.unobserve(el);
+})},{threshold:.25});
+document.querySelectorAll('.mb').forEach(b=>co.observe(b));
+</script>
+</body>
+</html>
